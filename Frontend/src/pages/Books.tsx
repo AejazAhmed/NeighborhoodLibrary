@@ -18,8 +18,191 @@ import { Modal } from '../components/ui/Modal';
 import { useBookStore } from '../store/useBookStore';
 import { Category, type Book } from '../types';
 
+const BookForm = ({
+    editingBook,
+    onClose,
+    onAddAuthor
+}: {
+    editingBook: Book | null;
+    onClose: () => void;
+    onAddAuthor: () => void;
+}) => {
+    const { authors, addBook, updateBook } = useBookStore();
+    const [formData, setFormData] = useState<Omit<Book, 'id'>>(
+        editingBook ? { ...editingBook } : {
+            title: '',
+            author: '',
+            authorId: '',
+            isbn: '',
+            category: Category.Fiction,
+            quantity: 1,
+            available: 1,
+            publishedYear: new Date().getFullYear(),
+            description: ''
+        }
+    );
+
+    // Update form data if editingBook changes while component is mounted
+    useEffect(() => {
+        if (editingBook) {
+            setFormData({ ...editingBook });
+        }
+    }, [editingBook]);
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (editingBook) {
+            updateBook(editingBook.id, formData);
+        } else {
+            addBook(formData);
+        }
+        onClose();
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+                label="Book Title"
+                value={formData.title}
+                onChange={e => setFormData({ ...formData, title: e.target.value })}
+                placeholder="e.g. The Great Gatsby"
+                required
+            />
+            <div className="grid grid-cols-2 gap-4">
+                <div className="relative">
+                    <label className="block text-sm font-medium text-slate-300 mb-2">Author</label>
+                    <div className="flex gap-2">
+                        <select
+                            className="input-field w-full"
+                            value={formData.authorId || ''}
+                            onChange={e => {
+                                const selectedId = e.target.value;
+                                const selectedAuthor = authors.find(a => a.id === selectedId);
+                                setFormData({
+                                    ...formData,
+                                    authorId: selectedId,
+                                    author: selectedAuthor ? selectedAuthor.name : ''
+                                });
+                            }}
+                            required
+                        >
+                            <option value="">Select Author...</option>
+                            {authors.map(a => (
+                                <option key={a.id} value={a.id}>{a.name}</option>
+                            ))}
+                        </select>
+                        <Button type="button" size="sm" onClick={onAddAuthor} className="px-3" title="Add New Author">
+                            <Plus className="w-4 h-4" />
+                        </Button>
+                    </div>
+                </div>
+                <Input
+                    label="ISBN"
+                    value={formData.isbn}
+                    onChange={e => setFormData({ ...formData, isbn: e.target.value })}
+                    placeholder="e.g. 978-0-7432..."
+                    required
+                />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-2">Category</label>
+                    <select
+                        className="input-field w-full"
+                        value={formData.category}
+                        onChange={e => setFormData({ ...formData, category: e.target.value as Category })}
+                    >
+                        {Object.values(Category).map(cat => (
+                            <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                    </select>
+                </div>
+                <Input
+                    label="Published Year"
+                    type="number"
+                    value={formData.publishedYear}
+                    onChange={e => setFormData({ ...formData, publishedYear: parseInt(e.target.value) })}
+                    required
+                />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <Input
+                    label="Total Quantity"
+                    type="number"
+                    value={formData.quantity}
+                    onChange={e => {
+                        const val = parseInt(e.target.value);
+                        setFormData({ ...formData, quantity: val, available: val });
+                    }}
+                    required
+                />
+                <Input
+                    label="Description"
+                    value={formData.description || ''}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Short overview..."
+                />
+            </div>
+            <div className="flex gap-3 mt-6">
+                <Button type="submit" className="flex-1">
+                    {editingBook ? 'Update Book' : 'Add Book'}
+                </Button>
+                <Button variant="secondary" type="button" onClick={onClose}>
+                    Cancel
+                </Button>
+            </div>
+        </form>
+    );
+};
+
+const AuthorForm = ({ onClose }: { onClose: () => void }) => {
+    const { addAuthor } = useBookStore();
+    const [authorData, setAuthorData] = useState({
+        name: '',
+        biography: '',
+        nationality: ''
+    });
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await addAuthor(authorData);
+        onClose();
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+                label="Name"
+                value={authorData.name}
+                onChange={e => setAuthorData({ ...authorData, name: e.target.value })}
+                required
+            />
+            <Input
+                label="Nationality"
+                value={authorData.nationality}
+                onChange={e => setAuthorData({ ...authorData, nationality: e.target.value })}
+                required
+            />
+            <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-300">Biography</label>
+                <textarea
+                    className="input-field w-full h-24 resize-none"
+                    value={authorData.biography}
+                    onChange={e => setAuthorData({ ...authorData, biography: e.target.value })}
+                />
+            </div>
+            <div className="flex gap-3 mt-6">
+                <Button type="submit" className="flex-1">Add Author</Button>
+                <Button variant="secondary" type="button" onClick={onClose}>
+                    Cancel
+                </Button>
+            </div>
+        </form>
+    );
+};
+
 const Books: React.FC = () => {
-    const { books, authors, addBook, addAuthor, updateBook, deleteBook, isLoading, error, fetchBooks, fetchAuthors } = useBookStore();
+    const { books, deleteBook, isLoading, error, fetchBooks, fetchAuthors } = useBookStore();
 
     useEffect(() => {
         fetchBooks();
@@ -48,164 +231,6 @@ const Books: React.FC = () => {
 
     const handleDelete = (id: string) => {
         setDeletingBookId(id);
-    };
-
-    const BookForm = () => {
-        const [formData, setFormData] = useState<Omit<Book, 'id'>>(
-            editingBook ? { ...editingBook } : {
-                title: '',
-                author: '',
-                isbn: '',
-                category: Category.Fiction,
-                quantity: 1,
-                available: 1,
-                publishedYear: new Date().getFullYear(),
-                description: ''
-            }
-        );
-
-        const handleSubmit = (e: React.FormEvent) => {
-            e.preventDefault();
-            if (editingBook) {
-                updateBook(editingBook.id, formData);
-            } else {
-                addBook(formData);
-            }
-            setIsModalOpen(false);
-            setEditingBook(null);
-        };
-
-        return (
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <Input
-                    label="Book Title"
-                    value={formData.title}
-                    onChange={e => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="e.g. The Great Gatsby"
-                    required
-                />
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="relative">
-                        <label className="block text-sm font-medium text-slate-300 mb-2">Author</label>
-                        <div className="flex gap-2">
-                            <select
-                                className="input-field w-full"
-                                value={formData.author}
-                                onChange={e => setFormData({ ...formData, author: e.target.value })}
-                                required
-                            >
-                                <option value="">Select Author...</option>
-                                {authors.map(a => (
-                                    <option key={a.id} value={a.name}>{a.name}</option>
-                                ))}
-                            </select>
-                            <Button type="button" size="sm" onClick={() => setIsAuthorModalOpen(true)} className="px-3" title="Add New Author">
-                                <Plus className="w-4 h-4" />
-                            </Button>
-                        </div>
-                    </div>
-                    <Input
-                        label="ISBN"
-                        value={formData.isbn}
-                        onChange={e => setFormData({ ...formData, isbn: e.target.value })}
-                        placeholder="e.g. 978-0-7432..."
-                        required
-                    />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">Category</label>
-                        <select
-                            className="input-field w-full"
-                            value={formData.category}
-                            onChange={e => setFormData({ ...formData, category: e.target.value as Category })}
-                        >
-                            {Object.values(Category).map(cat => (
-                                <option key={cat} value={cat}>{cat}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <Input
-                        label="Published Year"
-                        type="number"
-                        value={formData.publishedYear}
-                        onChange={e => setFormData({ ...formData, publishedYear: parseInt(e.target.value) })}
-                        required
-                    />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <Input
-                        label="Total Quantity"
-                        type="number"
-                        value={formData.quantity}
-                        onChange={e => {
-                            const val = parseInt(e.target.value);
-                            setFormData({ ...formData, quantity: val, available: val });
-                        }}
-                        required
-                    />
-                    <Input
-                        label="Description"
-                        value={formData.description}
-                        onChange={e => setFormData({ ...formData, description: e.target.value })}
-                        placeholder="Short overview..."
-                    />
-                </div>
-                <div className="flex gap-3 mt-6">
-                    <Button type="submit" className="flex-1">
-                        {editingBook ? 'Update Book' : 'Add Book'}
-                    </Button>
-                    <Button variant="secondary" type="button" onClick={() => setIsModalOpen(false)}>
-                        Cancel
-                    </Button>
-                </div>
-            </form>
-        );
-    };
-
-    const AuthorForm = () => {
-        const [authorData, setAuthorData] = useState({
-            name: '',
-            biography: '',
-            nationality: ''
-        });
-
-        const handleSubmit = async (e: React.FormEvent) => {
-            e.preventDefault();
-            await addAuthor(authorData);
-            setIsAuthorModalOpen(false);
-        };
-
-        return (
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <Input
-                    label="Name"
-                    value={authorData.name}
-                    onChange={e => setAuthorData({ ...authorData, name: e.target.value })}
-                    required
-                />
-                <Input
-                    label="Nationality"
-                    value={authorData.nationality}
-                    onChange={e => setAuthorData({ ...authorData, nationality: e.target.value })}
-                    required
-                />
-                <div className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-300">Biography</label>
-                    <textarea
-                        className="input-field w-full h-24 resize-none"
-                        value={authorData.biography}
-                        onChange={e => setAuthorData({ ...authorData, biography: e.target.value })}
-                    />
-                </div>
-                <div className="flex gap-3 mt-6">
-                    <Button type="submit" className="flex-1">Add Author</Button>
-                    <Button variant="secondary" type="button" onClick={() => setIsAuthorModalOpen(false)}>
-                        Cancel
-                    </Button>
-                </div>
-            </form>
-        );
     };
 
     return (
@@ -331,7 +356,11 @@ const Books: React.FC = () => {
                 title={editingBook ? 'Edit Book' : 'Add New Book'}
                 size="lg"
             >
-                <BookForm />
+                <BookForm
+                    editingBook={editingBook}
+                    onClose={() => { setIsModalOpen(false); setEditingBook(null); }}
+                    onAddAuthor={() => setIsAuthorModalOpen(true)}
+                />
             </Modal>
 
             <Modal
@@ -340,7 +369,7 @@ const Books: React.FC = () => {
                 title="Add New Author"
                 size="md"
             >
-                <AuthorForm />
+                <AuthorForm onClose={() => setIsAuthorModalOpen(false)} />
             </Modal>
 
             {/* Delete Confirmation Modal */}

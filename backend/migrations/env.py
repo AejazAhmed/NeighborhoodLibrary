@@ -55,11 +55,8 @@ def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
     
     configuration = config.get_section(config.config_ini_section)
-    configuration["sqlalchemy.url"] = settings.database_url.replace("+asyncpg", "") # Alembic uses sync driver for some parts if not careful, but here we fix for async
+    configuration["sqlalchemy.url"] = settings.database_url.replace("+asyncpg", "") 
     
-    # Actually, for async alembic we need a slightly different approach
-    # but since we are using synchronous wrapper or asyncpg we must be careful.
-    # We'll use the official async recipe if possible.
 
     from sqlalchemy.ext.asyncio import create_async_engine
 

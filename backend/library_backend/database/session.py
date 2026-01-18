@@ -5,10 +5,10 @@ from typing import Optional
 
 class Settings(BaseSettings):
     POSTGRES_USER: str = "admin"
-    POSTGRES_PASSWORD: str = "amdhoteghar"
+    POSTGRES_PASSWORD: str = "admin"
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
-    POSTGRES_DB: str = "library_db"
+    POSTGRES_DB: str = "neighborhood_library_db"
 
     @property
     def database_url(self) -> str:

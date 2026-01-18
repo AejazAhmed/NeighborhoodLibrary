@@ -20,8 +20,7 @@ export const Sidebar: React.FC = () => {
                         <Library className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                        <h1 className="text-xl font-bold text-gradient">LibraryMS</h1>
-                        <p className="text-xs text-slate-400">Management System</p>
+                        <h1 className="text-xl font-bold text-gradient">Neighborhood Library</h1>
                     </div>
                 </div>
             </div>
@@ -54,7 +53,7 @@ export const Sidebar: React.FC = () => {
             {/* Footer */}
             <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-700/50">
                 <div className="text-xs text-slate-500 text-center">
-                    <p>© 2024 LibraryMS</p>
+                    <p>© 2026 Neighborhood Library</p>
                     <p className="mt-1">v1.0.0</p>
                 </div>
             </div>

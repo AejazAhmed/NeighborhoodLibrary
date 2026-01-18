@@ -50,6 +50,10 @@ export interface Book {
      * @generated from protobuf field: authors.Author author = 8
      */
     author?: Author;
+    /**
+     * @generated from protobuf field: string category = 9
+     */
+    category: string;
 }
 /**
  * @generated from protobuf message books.CreateBookRequest
@@ -75,6 +79,43 @@ export interface CreateBookRequest {
      * @generated from protobuf field: int32 published_year = 5
      */
     publishedYear: number;
+    /**
+     * @generated from protobuf field: string category = 6
+     */
+    category: string;
+}
+/**
+ * @generated from protobuf message books.UpdateBookRequest
+ */
+export interface UpdateBookRequest {
+    /**
+     * @generated from protobuf field: string id = 1
+     */
+    id: string;
+    /**
+     * @generated from protobuf field: string title = 2
+     */
+    title: string;
+    /**
+     * @generated from protobuf field: string isbn = 3
+     */
+    isbn: string;
+    /**
+     * @generated from protobuf field: string author_id = 4
+     */
+    authorId: string;
+    /**
+     * @generated from protobuf field: int32 quantity = 5
+     */
+    quantity: number;
+    /**
+     * @generated from protobuf field: int32 published_year = 6
+     */
+    publishedYear: number;
+    /**
+     * @generated from protobuf field: string category = 7
+     */
+    category: string;
 }
 /**
  * @generated from protobuf message books.BookList
@@ -267,6 +308,93 @@ class CreateBookRequest$Type extends MessageType<CreateBookRequest> {
  */
 export const CreateBookRequest = new CreateBookRequest$Type();
 // @generated message type with reflection information, may provide speed optimized methods
+class UpdateBookRequest$Type extends MessageType<UpdateBookRequest> {
+    constructor() {
+        super("books.UpdateBookRequest", [
+            { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "title", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "isbn", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "author_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "quantity", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 6, name: "published_year", kind: "scalar", T: 5 /*ScalarType.INT32*/ }
+        ]);
+    }
+    create(value?: PartialMessage<UpdateBookRequest>): UpdateBookRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.id = "";
+        message.title = "";
+        message.isbn = "";
+        message.authorId = "";
+        message.quantity = 0;
+        message.publishedYear = 0;
+        if (value !== undefined)
+            reflectionMergePartial<UpdateBookRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: UpdateBookRequest): UpdateBookRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string id */ 1:
+                    message.id = reader.string();
+                    break;
+                case /* string title */ 2:
+                    message.title = reader.string();
+                    break;
+                case /* string isbn */ 3:
+                    message.isbn = reader.string();
+                    break;
+                case /* string author_id */ 4:
+                    message.authorId = reader.string();
+                    break;
+                case /* int32 quantity */ 5:
+                    message.quantity = reader.int32();
+                    break;
+                case /* int32 published_year */ 6:
+                    message.publishedYear = reader.int32();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: UpdateBookRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string id = 1; */
+        if (message.id !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.id);
+        /* string title = 2; */
+        if (message.title !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.title);
+        /* string isbn = 3; */
+        if (message.isbn !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.isbn);
+        /* string author_id = 4; */
+        if (message.authorId !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.authorId);
+        /* int32 quantity = 5; */
+        if (message.quantity !== 0)
+            writer.tag(5, WireType.Varint).int32(message.quantity);
+        /* int32 published_year = 6; */
+        if (message.publishedYear !== 0)
+            writer.tag(6, WireType.Varint).int32(message.publishedYear);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message books.UpdateBookRequest
+ */
+export const UpdateBookRequest = new UpdateBookRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
 class BookList$Type extends MessageType<BookList> {
     constructor() {
         super("books.BookList", [
@@ -320,5 +448,7 @@ export const BookService = new ServiceType("books.BookService", [
     { name: "CreateBook", options: {}, I: CreateBookRequest, O: Book },
     { name: "GetBook", options: {}, I: IdRequest, O: Book },
     { name: "ListBooks", options: {}, I: Empty, O: BookList },
+    { name: "UpdateBook", options: {}, I: UpdateBookRequest, O: Book },
+    { name: "DeleteBook", options: {}, I: IdRequest, O: Empty },
     { name: "UpdateStock", options: {}, I: IdRequest, O: Book }
 ]);

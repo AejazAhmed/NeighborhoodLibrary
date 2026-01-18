@@ -34,7 +34,9 @@ export const useBookStore = create<BookStore>((set, get) => ({
     fetchAuthors: async () => {
         // Don't set global isLoading to avoid flickering the whole page if just loading authors
         try {
+            console.log("Fetching authors...");
             const { response } = await authorClient.listAuthors({});
+            console.log("Authors fetched:", response.authors);
             set({ authors: response.authors || [] });
         } catch (err: any) {
             console.error('Author fetch error:', err);
@@ -64,8 +66,9 @@ export const useBookStore = create<BookStore>((set, get) => ({
                 id: b.id,
                 title: b.title,
                 author: b.author?.name || 'Unknown Author',
+                authorId: b.authorId,
                 isbn: b.isbn,
-                category: Category.Fiction,
+                category: b.category as Category || Category.Fiction, // Default if missing or mismatch
                 quantity: b.quantity,
                 available: b.available,
                 publishedYear: b.publishedYear,
@@ -82,31 +85,34 @@ export const useBookStore = create<BookStore>((set, get) => ({
         set({ isLoading: true, error: null });
         try {
             // Find or create author
-            let authorId = "";
-            try {
-                // List all authors to find match
-                // In a real app we might search, but here we list all
-                const { response: authorList } = await authorClient.listAuthors({});
-                const existingAuthor = authorList.authors.find(a =>
-                    a.name.toLowerCase() === book.author.toLowerCase()
-                );
+            let authorId = book.authorId || "";
 
-                if (existingAuthor) {
-                    authorId = existingAuthor.id;
-                } else {
-                    // Create new author
-                    const { response: newAuthor } = await authorClient.createAuthor({
-                        name: book.author,
-                        biography: "Auto-generated during book creation",
-                        nationality: "Unknown"
-                    });
-                    authorId = newAuthor.id;
+            if (!authorId) {
+                try {
+                    // List all authors to find match
+                    // In a real app we might search, but here we list all
+                    const { response: authorList } = await authorClient.listAuthors({});
+                    const existingAuthor = authorList.authors.find(a =>
+                        a.name.toLowerCase() === book.author.toLowerCase()
+                    );
+
+                    if (existingAuthor) {
+                        authorId = existingAuthor.id;
+                    } else {
+                        // Create new author
+                        const { response: newAuthor } = await authorClient.createAuthor({
+                            name: book.author,
+                            biography: "Auto-generated during book creation",
+                            nationality: "Unknown"
+                        });
+                        authorId = newAuthor.id;
+                    }
+                } catch (err) {
+                    console.error("Failed to resolve author:", err);
+                    // Fallback to a UUID-like string if backend allows it, or rethrow
+                    // For now, let's proceed and hope the backend handles it or we catch the createBook error
+                    throw new Error("Could not verify or create author. Backend might be unreachable.");
                 }
-            } catch (err) {
-                console.error("Failed to resolve author:", err);
-                // Fallback to a UUID-like string if backend allows it, or rethrow
-                // For now, let's proceed and hope the backend handles it or we catch the createBook error
-                throw new Error("Could not verify or create author. Backend might be unreachable.");
             }
 
             const { response } = await bookClient.createBook({
@@ -115,12 +121,14 @@ export const useBookStore = create<BookStore>((set, get) => ({
                 authorId: authorId,
                 quantity: book.quantity,
                 publishedYear: book.publishedYear,
+                category: book.category,
             });
 
             const newBook: Book = {
                 ...book,
                 id: response.id,
                 author: response.author?.name || book.author,
+                category: response.category as Category || book.category, // Use backend returned category if possible
             };
 
             set((state) => ({
@@ -132,16 +140,51 @@ export const useBookStore = create<BookStore>((set, get) => ({
         }
     },
 
-    updateBook: async (id, updatedBook) => {
-        // Backend Limitation: The BookService does not support UpdateBook.
-        // We set a UI error to inform the user instead of fake-updating the local state.
-        set({ error: "Feature Not Available: The backend does not support updating books.", isLoading: false });
+    updateBook: async (id, updatedFields) => {
+        set({ isLoading: true, error: null });
+        try {
+            // We need to resolve authorId if author name changed, similar to addBook
+            // But strict implementation: just send what we have. 
+            // If the user changed the author NAME in the UI, we assume the UI passed the correct authorId in updatedFields
+            // The UI dropdown sets authorId.
+
+            await bookClient.updateBook({
+                id: id,
+                title: updatedFields.title || "",
+                isbn: updatedFields.isbn || "",
+                authorId: updatedFields.authorId || "",
+                quantity: updatedFields.quantity || 0,
+                publishedYear: updatedFields.publishedYear || 0,
+                category: updatedFields.category || "",
+            });
+
+            set((state) => ({
+                books: state.books.map((b) =>
+                    b.id === id ? { ...b, ...updatedFields } : b
+                ),
+                isLoading: false
+            }));
+
+            // Optional: refresh from backend to be sure
+            // await get().fetchBooks(); 
+        } catch (err: any) {
+            console.error("Update book error:", err);
+            set({ error: err.message || 'Failed to update book', isLoading: false });
+        }
     },
 
     deleteBook: async (id) => {
-        // Backend Limitation: The BookService does not support DeleteBook.
-        // We set a UI error to inform the user instead of fake-deleting the local state.
-        set({ error: "Feature Not Available: The backend does not support deleting books.", isLoading: false });
+        set({ isLoading: true, error: null });
+        try {
+            await bookClient.deleteBook({ id });
+            set((state) => ({
+                books: state.books.filter((b) => b.id !== id),
+                isLoading: false
+            }));
+        } catch (err: any) {
+            console.error("Delete book error:", err);
+            set({ error: err.message || 'Failed to delete book', isLoading: false });
+        }
     },
 
     searchBooks: (query) => {

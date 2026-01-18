@@ -9,7 +9,7 @@ import type { Empty } from "./google/protobuf/empty";
 import type { IdRequest } from "./common";
 import { stackIntercept } from "@protobuf-ts/runtime-rpc";
 import type { Book } from "./books";
-import type { CreateBookRequest } from "./books";
+import type { CreateBookRequest, UpdateBookRequest } from "./books";
 import type { UnaryCall } from "@protobuf-ts/runtime-rpc";
 import type { RpcOptions } from "@protobuf-ts/runtime-rpc";
 /**
@@ -28,6 +28,14 @@ export interface IBookServiceClient {
      * @generated from protobuf rpc: ListBooks
      */
     listBooks(input: Empty, options?: RpcOptions): UnaryCall<Empty, BookList>;
+    /**
+     * @generated from protobuf rpc: UpdateBook
+     */
+    updateBook(input: UpdateBookRequest, options?: RpcOptions): UnaryCall<UpdateBookRequest, Book>;
+    /**
+     * @generated from protobuf rpc: DeleteBook
+     */
+    deleteBook(input: IdRequest, options?: RpcOptions): UnaryCall<IdRequest, Empty>;
     /**
      * @generated from protobuf rpc: UpdateStock
      */
@@ -64,10 +72,24 @@ export class BookServiceClient implements IBookServiceClient, ServiceInfo {
         return stackIntercept<Empty, BookList>("unary", this._transport, method, opt, input);
     }
     /**
+     * @generated from protobuf rpc: UpdateBook
+     */
+    updateBook(input: UpdateBookRequest, options?: RpcOptions): UnaryCall<UpdateBookRequest, Book> {
+        const method = this.methods[3], opt = this._transport.mergeOptions(options);
+        return stackIntercept<UpdateBookRequest, Book>("unary", this._transport, method, opt, input);
+    }
+    /**
+     * @generated from protobuf rpc: DeleteBook
+     */
+    deleteBook(input: IdRequest, options?: RpcOptions): UnaryCall<IdRequest, Empty> {
+        const method = this.methods[4], opt = this._transport.mergeOptions(options);
+        return stackIntercept<IdRequest, Empty>("unary", this._transport, method, opt, input);
+    }
+    /**
      * @generated from protobuf rpc: UpdateStock
      */
     updateStock(input: IdRequest, options?: RpcOptions): UnaryCall<IdRequest, Book> {
-        const method = this.methods[3], opt = this._transport.mergeOptions(options);
+        const method = this.methods[5], opt = this._transport.mergeOptions(options);
         return stackIntercept<IdRequest, Book>("unary", this._transport, method, opt, input);
     }
 }

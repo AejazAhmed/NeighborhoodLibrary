@@ -5,9 +5,7 @@ from google.protobuf.timestamp_pb2 import Timestamp
 
 from library_backend.database.models.member import Member
 from library_backend.database.models.enums import MemberRole
-import members_pb2
-import members_pb2_grpc
-import common_pb2
+from library_backend.stubs import members_pb2, members_pb2_grpc, common_pb2
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 

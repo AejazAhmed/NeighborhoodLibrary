@@ -15,6 +15,7 @@ message Book {
   int32 available = 6;
   int32 published_year = 7;
   authors.Author author = 8;
+  string category = 9;
 }
 
 message CreateBookRequest {
@@ -23,6 +24,17 @@ message CreateBookRequest {
   string author_id = 3;
   int32 quantity = 4;
   int32 published_year = 5;
+  string category = 6;
+}
+
+message UpdateBookRequest {
+  string id = 1;
+  string title = 2;
+  string isbn = 3;
+  string author_id = 4;
+  int32 quantity = 5;
+  int32 published_year = 6;
+  string category = 7;
 }
 
 message BookList {
@@ -33,5 +45,7 @@ service BookService {
   rpc CreateBook(CreateBookRequest) returns (Book);
   rpc GetBook(common.IdRequest) returns (Book);
   rpc ListBooks(google.protobuf.Empty) returns (BookList);
+  rpc UpdateBook(UpdateBookRequest) returns (Book);
+  rpc DeleteBook(common.IdRequest) returns (google.protobuf.Empty);
   rpc UpdateStock(common.IdRequest) returns (Book);
 }

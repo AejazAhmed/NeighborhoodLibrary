@@ -16,13 +16,14 @@ class CirculationService(circulation_pb2_grpc.CirculationServiceServicer):
 
     async def IssueBook(self, request, context):
         async with self.session_factory() as session:
-            # Check availability
-            book_result = await session.execute(select(Book).where(Book.id == request.book_id))
+
+            book_result = await session.execute(
+                select(Book).where(Book.id == request.book_id).with_for_update()
+            )
             book = book_result.scalar_one_or_none()
             if not book or book.available <= 0:
                 context.abort(grpc.StatusCode.FAILED_PRECONDITION, "Book not available")
 
-            # Check member
             member_result = await session.execute(select(Member).where(Member.id == request.member_id))
             if not member_result.scalar_one_or_none():
                 context.abort(grpc.StatusCode.NOT_FOUND, "Member not found")

@@ -1,4 +1,5 @@
 import grpc
+import logging
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from google.protobuf.empty_pb2 import Empty
@@ -7,13 +8,15 @@ from library_backend.database.models.book import Book
 from library_backend.database.models.author import Author
 from library_backend.stubs import books_pb2, books_pb2_grpc, authors_pb2, common_pb2
 
+logger = logging.getLogger(__name__)
+
 class BookService(books_pb2_grpc.BookServiceServicer):
     def __init__(self, session_factory):
         self.session_factory = session_factory
+        print("DEBUG: BookService instantiated", flush=True)
 
     async def CreateBook(self, request, context):
         async with self.session_factory() as session:
-            # Verify author exists
             result = await session.execute(select(Author).where(Author.id == request.author_id))
             author = result.scalar_one_or_none()
             if not author:
@@ -25,11 +28,13 @@ class BookService(books_pb2_grpc.BookServiceServicer):
                 author_id=request.author_id,
                 quantity=request.quantity,
                 available=request.quantity,
-                published_year=request.published_year
+                published_year=request.published_year,
+                category=request.category
             )
             session.add(book)
             await session.commit()
             await session.refresh(book)
+            
             
             return books_pb2.Book(
                 id=book.id,
@@ -38,13 +43,20 @@ class BookService(books_pb2_grpc.BookServiceServicer):
                 author_id=book.author_id,
                 quantity=book.quantity,
                 available=book.available,
-                published_year=book.published_year
+                published_year=book.published_year,
+                category=book.category or "",
+                author=authors_pb2.Author(
+                    id=author.id,
+                    name=author.name,
+                    biography=author.biography or "",
+                    nationality=author.nationality or ""
+                )
             )
 
     async def GetBook(self, request, context):
         async with self.session_factory() as session:
             result = await session.execute(
-                select(Book).options(selectinload(Book.author)).where(Book.id == request.id)
+                select(Book).options(selectinload(Book.author)).where(Book.id == request.id, Book.is_deleted == False)
             )
             book = result.scalar_one_or_none()
             
@@ -59,6 +71,7 @@ class BookService(books_pb2_grpc.BookServiceServicer):
                 quantity=book.quantity,
                 available=book.available,
                 published_year=book.published_year,
+                category=book.category or "",
                 author=authors_pb2.Author(
                     id=book.author.id,
                     name=book.author.name,
@@ -69,7 +82,9 @@ class BookService(books_pb2_grpc.BookServiceServicer):
 
     async def ListBooks(self, request, context):
         async with self.session_factory() as session:
-            result = await session.execute(select(Book).options(selectinload(Book.author)))
+            result = await session.execute(
+                select(Book).options(selectinload(Book.author)).where(Book.is_deleted == False)
+            )
             books = result.scalars().all()
             
             return books_pb2.BookList(
@@ -82,6 +97,7 @@ class BookService(books_pb2_grpc.BookServiceServicer):
                         quantity=b.quantity,
                         available=b.available,
                         published_year=b.published_year,
+                        category=b.category or "",
                         author=authors_pb2.Author(
                             id=b.author.id,
                             name=b.author.name,
@@ -92,21 +108,80 @@ class BookService(books_pb2_grpc.BookServiceServicer):
                 ]
             )
 
+    async def UpdateBook(self, request, context):
+        logger.info(f"DEBUG: UpdateBook called with ID: {request.id}")
+        async with self.session_factory() as session:
+            result = await session.execute(
+                select(Book).options(selectinload(Book.author)).where(Book.id == request.id, Book.is_deleted == False)
+            )
+            book = result.scalar_one_or_none()
+            logger.info(f"DEBUG: UpdateBook query result: {book}")
+            
+            if not book:
+                logger.info("DEBUG: Book not found in DB")
+                context.abort(grpc.StatusCode.NOT_FOUND, "Book not found")
+            
+            if request.title:
+                book.title = request.title
+            if request.isbn:
+                book.isbn = request.isbn
+            if request.quantity >= 0: 
+                diff = request.quantity - book.quantity
+                book.quantity = request.quantity
+                book.available += diff
+            if request.published_year:
+                book.published_year = request.published_year
+            if request.category:
+                book.category = request.category
+            
+            if request.author_id and request.author_id != book.author_id:
+                auth_res = await session.execute(select(Author).where(Author.id == request.author_id))
+                new_author = auth_res.scalar_one_or_none()
+                if not new_author:
+                    context.abort(grpc.StatusCode.NOT_FOUND, "New author not found")
+                book.author_id = request.author_id
+
+            await session.commit()
+            await session.refresh(book)
+            
+            return books_pb2.Book(
+                id=book.id,
+                title=book.title,
+                isbn=book.isbn,
+                author_id=book.author_id,
+                quantity=book.quantity,
+                available=book.available,
+                published_year=book.published_year,
+                category=book.category or "",
+                author=authors_pb2.Author(
+                    id=book.author.id,
+                    name=book.author.name,
+                    biography=book.author.biography or "",
+                    nationality=book.author.nationality or ""
+                ) if book.author else None
+            )
+
+    async def DeleteBook(self, request, context):
+        async with self.session_factory() as session:
+            result = await session.execute(select(Book).where(Book.id == request.id))
+            book = result.scalar_one_or_none()
+            
+            if not book or book.is_deleted:
+                context.abort(grpc.StatusCode.NOT_FOUND, "Book not found")
+
+            book.is_deleted = True
+            await session.commit()
+            return Empty()
+
     async def UpdateStock(self, request, context):
+
         async with self.session_factory() as session:
             result = await session.execute(select(Book).where(Book.id == request.id))
             book = result.scalar_one_or_none()
             
             if not book:
                 context.abort(grpc.StatusCode.NOT_FOUND, "Book not found")
-            
-            # This is a simplified update, in production you might want specifically to update stock
-            book.quantity = request.quantity
-            book.available = request.available
-            
-            await session.commit()
-            await session.refresh(book)
-            
+
             return books_pb2.Book(
                 id=book.id,
                 title=book.title,

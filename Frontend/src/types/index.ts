@@ -10,6 +10,7 @@ export interface Book {
     publishedYear: number;
     description?: string;
     coverImage?: string;
+    authorId?: string;
 }
 
 // Member related types

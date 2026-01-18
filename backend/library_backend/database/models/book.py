@@ -15,6 +15,8 @@ class Book(Base):
     quantity: Mapped[int] = mapped_column(Integer, default=1)
     available: Mapped[int] = mapped_column(Integer, default=1)
     published_year: Mapped[int] = mapped_column(Integer)
+    category: Mapped[str] = mapped_column(String(100), nullable=True)
+    is_deleted: Mapped[bool] = mapped_column(default=False)
 
     author: Mapped["Author"] = relationship(back_populates="books")
     transactions: Mapped[List["Transaction"]] = relationship(back_populates="book")
