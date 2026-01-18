@@ -35,6 +35,35 @@ The easiest way to run the application is using Docker Compose.
     docker-compose down -v
     ```
 
+## 🧪 Quick Feature Test
+
+Once the application is running at [http://localhost](http://localhost), follow these steps to verify core functionality:
+
+1.  **Add a Book**:
+    *   Navigate to the **Books** tab.
+    *   Click **Add New Book**.
+    *   Enter details (e.g., Title: "The Great Gatsby", ISBN: "12345", Quantity: 5).
+    *   *Tip*: Click the **+** button next to the Author dropdown to add a new author (e.g., "F. Scott Fitzgerald") on the fly.
+    *   Click **Add Book**.
+
+2.  **Register a Member**:
+    *   Navigate to the **Members** tab.
+    *   Click **Add New Member**.
+    *   Enter details (e.g., Name: "Alice Smith", Email: "alice@example.com").
+    *   Click **Register Member**.
+
+3.  **Issue a Book (Circulation)**:
+    *   Navigate to the **Circulation** tab.
+    *   Click **Issue New Book**.
+    *   Select the **Member** (Alice Smith) and **Book** (The Great Gatsby) you just created.
+    *   Click **Confirm Loan Initiation**.
+    *   Verify the loan appears in the "Active Loans" list.
+
+4.  **Return a Book**:
+    *   In the **Circulation** tab, find the active loan.
+    *   Click the **Return** button.
+    *   Confirm the return to complete the cycle.
+
 ## 🛠 Project Structure
 
 - **Frontend/**: React application with TypeScript and Tailwind CSS.
@@ -48,3 +77,6 @@ The application is configured via environment variables in `docker-compose.yml`.
 - **Database**: `neighborhood_library_db`
 - **User**: `admin`
 - **Password**: `admin`
+
+
+
