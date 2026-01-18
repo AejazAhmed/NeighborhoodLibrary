@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package common;
+
+
+enum MemberRole {
+  MEMBER = 0;
+  LIBRARIAN = 1;
+  ADMIN = 2;
+}
+
+enum TransactionStatus {
+  ISSUED = 0;
+  RETURNED = 1;
+  OVERDUE = 2;
+}
+
+message IdRequest {
+  string id = 1;
+}

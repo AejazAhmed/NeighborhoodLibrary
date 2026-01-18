@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package circulation;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+import "books.proto";
+import "members.proto";
+
+message Transaction {
+  string id = 1;
+  string book_id = 2;
+  string member_id = 3;
+  google.protobuf.Timestamp issue_date = 4;
+  google.protobuf.Timestamp due_date = 5;
+  google.protobuf.Timestamp return_date = 6;
+  common.TransactionStatus status = 7;
+  float fine = 8;
+  books.Book book = 9;
+  members.Member member = 10;
+}
+
+message IssueBookRequest {
+  string book_id = 1;
+  string member_id = 2;
+  int32 days = 3;
+}
+
+message ReturnBookRequest {
+  string transaction_id = 1;
+}
+
+message TransactionList {
+  repeated Transaction transactions = 1;
+}
+
+service CirculationService {
+  rpc IssueBook(IssueBookRequest) returns (Transaction);
+  rpc ReturnBook(ReturnBookRequest) returns (Transaction);
+  rpc GetMemberHistory(common.IdRequest) returns (TransactionList);
+  rpc GetOverdueLoans(google.protobuf.Empty) returns (TransactionList);
+  rpc ListActiveTransactions(google.protobuf.Empty) returns (TransactionList);
+}

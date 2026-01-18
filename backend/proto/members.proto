@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package members;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+
+message Member {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  common.MemberRole role = 4;
+  google.protobuf.Timestamp membership_date = 5;
+}
+
+message RegisterMemberRequest {
+  string name = 1;
+  string email = 2;
+  common.MemberRole role = 4;
+}
+
+message UpdateMemberRequest {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  common.MemberRole role = 4;
+}
+
+message MemberList {
+  repeated Member members = 1;
+}
+
+service MemberService {
+  rpc RegisterMember(RegisterMemberRequest) returns (Member);
+  rpc GetMember(common.IdRequest) returns (Member);
+  rpc UpdateMember(UpdateMemberRequest) returns (Member);
+  rpc DeleteMember(common.IdRequest) returns (google.protobuf.Empty);
+  rpc ListMembers(google.protobuf.Empty) returns (MemberList);
+}
