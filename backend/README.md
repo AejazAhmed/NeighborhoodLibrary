@@ -1,4 +1,4 @@
-# Library Management System - gRPC Backend
+# Neighborhood Library - gRPC Backend
 
 ## 🏗️ Architecture
 - **gRPC**: Domain-driven API design with separate protobuf definitions.
