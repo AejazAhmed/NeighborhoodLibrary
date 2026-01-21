@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { TransactionStatus } from '../types';
 import { useEffect } from 'react';
+import { AppRoutes } from '../routes/AppRoutes';
 
 const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -58,11 +59,11 @@ const Dashboard: React.FC = () => {
                     <p className="text-slate-400">Monitor library metrics and circulation in real-time.</p>
                 </div>
                 <div className="flex gap-3">
-                    <Button variant="secondary" onClick={() => navigate('/circulation')}>
+                    <Button variant="secondary" onClick={() => navigate(AppRoutes.CIRCULATION)}>
                         <Activity className="w-4 h-4 mr-2" />
                         Quick Return
                     </Button>
-                    <Button onClick={() => navigate('/books')}>
+                    <Button onClick={() => navigate(AppRoutes.BOOKS)}>
                         <Plus className="w-4 h-4 mr-2" />
                         Add New Book
                     </Button>
@@ -84,7 +85,18 @@ const Dashboard: React.FC = () => {
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {stats.map((stat) => (
+                {books.length === 0 && members.length === 0 && transactions.length === 0 ? (
+                    // Loading Skeleton for Stats
+                    Array.from({ length: 4 }).map((_, i) => (
+                        <Card key={i} className="animate-pulse h-32">
+                            <div className="flex items-center justify-between">
+                                <div className="w-1/2 h-4 bg-slate-700 rounded mb-2"></div>
+                                <div className="w-12 h-12 bg-slate-700 rounded-xl"></div>
+                            </div>
+                            <div className="w-1/3 h-8 bg-slate-700 rounded mt-2"></div>
+                        </Card>
+                    ))
+                ) : stats.map((stat) => (
                     <Card key={stat.label} hover>
                         <div className="flex items-center justify-between">
                             <div>
@@ -109,7 +121,7 @@ const Dashboard: React.FC = () => {
                 <Card className="lg:col-span-2">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-xl font-bold text-white">Recent Activity</h2>
-                        <Button variant="ghost" size="sm" onClick={() => navigate('/circulation')}>
+                        <Button variant="ghost" size="sm" onClick={() => navigate(AppRoutes.CIRCULATION)}>
                             View All
                             <ArrowRight className="w-4 h-4 ml-2" />
                         </Button>
@@ -126,7 +138,17 @@ const Dashboard: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-700/50">
-                                {recentTransactions.map((t) => {
+                                {transactions.length === 0 && books.length === 0 && members.length === 0 ? (
+                                    // Loading skeleton for table rows
+                                    Array.from({ length: 5 }).map((_, i) => (
+                                        <tr key={i} className="animate-pulse">
+                                            <td className="py-4"><div className="h-4 bg-slate-700 rounded w-3/4"></div></td>
+                                            <td className="py-4"><div className="h-4 bg-slate-700 rounded w-1/2"></div></td>
+                                            <td className="py-4"><div className="h-4 bg-slate-700 rounded w-1/3"></div></td>
+                                            <td className="py-4 text-right"><div className="h-6 bg-slate-700 rounded w-16 ml-auto"></div></td>
+                                        </tr>
+                                    ))
+                                ) : recentTransactions.map((t) => {
                                     const book = books.find(b => b.id === t.bookId);
                                     const member = members.find(m => m.id === t.memberId);
                                     return (
@@ -160,7 +182,7 @@ const Dashboard: React.FC = () => {
                 <Card>
                     <h2 className="text-xl font-bold text-white mb-6">Quick Link</h2>
                     <div className="space-y-4">
-                        <Button variant="secondary" className="w-full justify-start py-6 bg-slate-800/50 hover:bg-slate-700/50 group" onClick={() => navigate('/books')}>
+                        <Button variant="secondary" className="w-full justify-start py-6 bg-slate-800/50 hover:bg-slate-700/50 group" onClick={() => navigate(AppRoutes.BOOKS)}>
                             <div className="p-3 bg-blue-500/10 rounded-lg group-hover:bg-blue-500/20 transition-colors mr-4">
                                 <BookOpen className="w-6 h-6 text-blue-500" />
                             </div>
@@ -170,7 +192,7 @@ const Dashboard: React.FC = () => {
                             </div>
                         </Button>
 
-                        <Button variant="secondary" className="w-full justify-start py-6 bg-slate-800/50 hover:bg-slate-700/50 group" onClick={() => navigate('/members')}>
+                        <Button variant="secondary" className="w-full justify-start py-6 bg-slate-800/50 hover:bg-slate-700/50 group" onClick={() => navigate(AppRoutes.MEMBERS)}>
                             <div className="p-3 bg-green-500/10 rounded-lg group-hover:bg-green-500/20 transition-colors mr-4">
                                 <Users className="w-6 h-6 text-green-500" />
                             </div>
@@ -180,7 +202,7 @@ const Dashboard: React.FC = () => {
                             </div>
                         </Button>
 
-                        <Button variant="secondary" className="w-full justify-start py-6 bg-slate-800/50 hover:bg-slate-700/50 group" onClick={() => navigate('/circulation')}>
+                        <Button variant="secondary" className="w-full justify-start py-6 bg-slate-800/50 hover:bg-slate-700/50 group" onClick={() => navigate(AppRoutes.CIRCULATION)}>
                             <div className="p-3 bg-purple-500/10 rounded-lg group-hover:bg-purple-500/20 transition-colors mr-4">
                                 <RefreshCw className="w-6 h-6 text-purple-500" />
                             </div>

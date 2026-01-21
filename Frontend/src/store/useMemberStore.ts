@@ -1,11 +1,7 @@
 import { create } from 'zustand';
 import { MemberStatus, type Member } from '../types';
-import { MemberServiceClient } from '../stubs/members.client';
-import { transport } from '../api/grpc-client';
-import { Empty } from '../stubs/google/protobuf/empty';
+import { memberService } from '../services/memberService';
 import { MemberRole } from '../stubs/common';
-
-const memberClient = new MemberServiceClient(transport);
 
 interface MemberStore {
     members: Member[];
@@ -27,16 +23,8 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
     fetchMembers: async () => {
         set({ isLoading: true, error: null });
         try {
-            const { response } = await memberClient.listMembers({});
-            const mappedMembers: Member[] = (response.members || []).map(m => ({
-                id: m.id,
-                name: m.name,
-                email: m.email,
-                phone: 'N/A',
-                membershipDate: m.membershipDate ? new Date(Number(m.membershipDate.seconds) * 1000) : new Date(),
-                status: MemberStatus.Active,
-            }));
-            set({ members: mappedMembers, isLoading: false });
+            const members = await memberService.listMembers();
+            set({ members: members || [], isLoading: false });
         } catch (err: any) {
             console.error('Member fetch error:', err);
             const apiBase = import.meta.env.VITE_GRPC_API_URL || "relative (proxy)";
@@ -47,18 +35,12 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
     addMember: async (member) => {
         set({ isLoading: true, error: null });
         try {
-            const { response } = await memberClient.registerMember({
+            const newMember = await memberService.createMember({
                 name: member.name,
                 email: member.email,
                 password: "password123", // Default password for newly added members
                 role: MemberRole.MEMBER,
             });
-
-            const newMember: Member = {
-                ...member,
-                id: response.id,
-                membershipDate: response.membershipDate ? new Date(Number(response.membershipDate.seconds) * 1000) : new Date(),
-            };
 
             set((state) => ({
                 members: [...state.members, newMember],
@@ -72,14 +54,12 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
     updateMember: async (id, updatedMember) => {
         set({ isLoading: true, error: null });
         try {
-            // We need the full member object to update, or at least the required fields
-            // Since updatedMember is Partial, we might need to merge it with existing data
             const existingMember = get().members.find(m => m.id === id);
             if (!existingMember) throw new Error("Member not found");
 
             const finalMember = { ...existingMember, ...updatedMember };
 
-            const { response } = await memberClient.updateMember({
+            const response = await memberService.updateMember({
                 id: id,
                 name: finalMember.name,
                 email: finalMember.email,
@@ -88,12 +68,7 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
 
             set((state) => ({
                 members: state.members.map((member) =>
-                    member.id === id ? {
-                        ...member,
-                        name: response.name,
-                        email: response.email,
-                        // Update other fields if response returns them
-                    } : member
+                    member.id === id ? response : member
                 ),
                 isLoading: false
             }));
@@ -105,7 +80,7 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
     deleteMember: async (id) => {
         set({ isLoading: true, error: null });
         try {
-            await memberClient.deleteMember({ id });
+            await memberService.deleteMember(id);
             set((state) => ({
                 members: state.members.filter((member) => member.id !== id),
                 isLoading: false

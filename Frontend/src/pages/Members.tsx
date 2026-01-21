@@ -19,23 +19,24 @@ import { Modal } from '../components/ui/Modal';
 import { useMemberStore } from '../store/useMemberStore';
 import { MemberStatus, type Member } from '../types';
 import { format } from 'date-fns';
+import { MemberForm } from '../components/members/MemberForm';
+import { DataGrid } from '../components/common/DataGrid';
 
 const Members: React.FC = () => {
-    const { members, addMember, updateMember, deleteMember, fetchMembers, isLoading, error } = useMemberStore();
+    const { members, deleteMember, fetchMembers, isLoading, error } = useMemberStore();
 
     useEffect(() => {
         fetchMembers();
     }, [fetchMembers]);
+
     const [searchQuery, setSearchQuery] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingMember, setEditingMember] = useState<Member | null>(null);
     const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
 
-    const filteredMembers = members.filter(member =>
-        member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        member.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        member.phone.includes(searchQuery)
-    );
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 9; // Grid layout looks better with multiples of 3
 
     const handleEdit = (member: Member) => {
         setEditingMember(member);
@@ -46,84 +47,20 @@ const Members: React.FC = () => {
         setDeletingMemberId(id);
     };
 
-    const MemberForm = () => {
-        const [formData, setFormData] = useState<Omit<Member, 'id'>>(
-            editingMember ? { ...editingMember } : {
-                name: '',
-                email: '',
-                phone: '',
-                membershipDate: new Date(),
-                status: MemberStatus.Active,
-                address: ''
-            }
-        );
+    const filteredMembers = members.filter(member =>
+        member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        member.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        member.phone.includes(searchQuery)
+    );
 
-        const handleSubmit = (e: React.FormEvent) => {
-            e.preventDefault();
-            if (editingMember) {
-                updateMember(editingMember.id, formData);
-            } else {
-                addMember(formData);
-            }
-            setIsModalOpen(false);
-            setEditingMember(null);
-        };
+    // Paginated Data
+    const totalPages = Math.ceil(filteredMembers.length / pageSize);
+    const currentData = filteredMembers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-        return (
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <Input
-                    label="Full Name"
-                    value={formData.name}
-                    onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. John Doe"
-                    required
-                />
-                <div className="grid grid-cols-2 gap-4">
-                    <Input
-                        label="Email Address"
-                        type="email"
-                        value={formData.email}
-                        onChange={e => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="john@example.com"
-                        required
-                    />
-                    <Input
-                        label="Phone Number"
-                        value={formData.phone}
-                        onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder="+1-555-0000"
-                        required
-                    />
-                </div>
-                <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">Status</label>
-                    <select
-                        className="input-field w-full"
-                        value={formData.status}
-                        onChange={e => setFormData({ ...formData, status: e.target.value as MemberStatus })}
-                    >
-                        {Object.values(MemberStatus).map(status => (
-                            <option key={status} value={status}>{status}</option>
-                        ))}
-                    </select>
-                </div>
-                <Input
-                    label="Home Address"
-                    value={formData.address}
-                    onChange={e => setFormData({ ...formData, address: e.target.value })}
-                    placeholder="Street, City, Zip..."
-                />
-                <div className="flex gap-3 mt-6">
-                    <Button type="submit" className="flex-1">
-                        {editingMember ? 'Update Member' : 'Register Member'}
-                    </Button>
-                    <Button variant="secondary" type="button" onClick={() => setIsModalOpen(false)}>
-                        Cancel
-                    </Button>
-                </div>
-            </form>
-        );
-    };
+    // Reset to page 1 when search changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery]);
 
     return (
         <div className="space-y-6 animate-fade-in">
@@ -157,9 +94,18 @@ const Members: React.FC = () => {
                 </div>
             </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredMembers.map((member) => (
-                    <Card key={member.id} className="group relative overflow-hidden" hover>
+            <DataGrid
+                data={currentData}
+                isLoading={isLoading}
+                keyExtractor={(member) => member.id}
+                emptyMessage="No members found matching your criteria"
+                pagination={{
+                    page: currentPage,
+                    totalPages: totalPages,
+                    onPageChange: setCurrentPage
+                }}
+                renderItem={(member) => (
+                    <Card className="group relative overflow-hidden" hover>
                         <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Button variant="ghost" size="sm" className="!p-1.5 bg-slate-900/50 hover:bg-primary-600" onClick={() => handleEdit(member)}>
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -206,16 +152,8 @@ const Members: React.FC = () => {
                             </Button>
                         </div>
                     </Card>
-                ))}
-                {filteredMembers.length === 0 && (
-                    <div className="col-span-full py-20 text-center">
-                        <div className="inline-flex p-4 rounded-full bg-slate-800/40 mb-4">
-                            <Search className="w-8 h-8 text-slate-600" />
-                        </div>
-                        <p className="text-slate-400 text-lg">No members found matching your criteria</p>
-                    </div>
                 )}
-            </div>
+            />
 
             <Modal
                 isOpen={isModalOpen}
@@ -223,7 +161,10 @@ const Members: React.FC = () => {
                 title={editingMember ? 'Update Member Profile' : 'New Member Registration'}
                 size="md"
             >
-                <MemberForm />
+                <MemberForm
+                    editingMember={editingMember}
+                    onClose={() => { setIsModalOpen(false); setEditingMember(null); }}
+                />
             </Modal>
 
             {/* Delete Confirmation Modal */}
@@ -238,17 +179,18 @@ const Members: React.FC = () => {
                         Are you sure you want to remove this member? This action cannot be undone.
                     </p>
                     <div className="flex gap-3 justify-end">
-                        <Button variant="secondary" onClick={() => setDeletingMemberId(null)}>
+                        <Button variant="secondary" onClick={() => setDeletingMemberId(null)} disabled={isLoading}>
                             Cancel
                         </Button>
                         <Button
                             className="bg-red-500 hover:bg-red-600 text-white"
-                            onClick={() => {
+                            onClick={async () => {
                                 if (deletingMemberId) {
-                                    deleteMember(deletingMemberId);
+                                    await deleteMember(deletingMemberId);
                                     setDeletingMemberId(null);
                                 }
                             }}
+                            isLoading={isLoading}
                         >
                             Remove Member
                         </Button>
