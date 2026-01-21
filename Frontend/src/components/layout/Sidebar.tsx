@@ -3,11 +3,13 @@ import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, BookOpen, Users, RefreshCw, Library } from 'lucide-react';
 import { clsx } from 'clsx';
 
+import { AppRoutes } from '../../routes/AppRoutes';
+
 const navigation = [
-    { name: 'Dashboard', to: '/', icon: LayoutDashboard },
-    { name: 'Books', to: '/books', icon: BookOpen },
-    { name: 'Members', to: '/members', icon: Users },
-    { name: 'Circulation', to: '/circulation', icon: RefreshCw },
+    { name: 'Dashboard', to: AppRoutes.HOME, icon: LayoutDashboard },
+    { name: 'Books', to: AppRoutes.BOOKS, icon: BookOpen },
+    { name: 'Members', to: AppRoutes.MEMBERS, icon: Users },
+    { name: 'Circulation', to: AppRoutes.CIRCULATION, icon: RefreshCw },
 ];
 
 export const Sidebar: React.FC = () => {

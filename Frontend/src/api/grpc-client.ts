@@ -8,8 +8,4 @@ export const transport = new GrpcWebFetchTransport({
     baseUrl: GRP_BASE_URL,
 });
 
-import { BookServiceClient } from "../stubs/books.client";
-import { MemberServiceClient } from "../stubs/members.client";
 
-export const bookClient = new BookServiceClient(transport);
-export const memberClient = new MemberServiceClient(transport);

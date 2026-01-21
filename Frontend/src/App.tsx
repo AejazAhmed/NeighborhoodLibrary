@@ -1,22 +1,25 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, useRoutes } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
-import Dashboard from './pages/Dashboard';
-import Books from './pages/Books';
-import Members from './pages/Members';
-import Circulation from './pages/Circulation';
+import { routes } from './routes/routes';
+import { ToastProvider } from './components/common/Toast';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+
+function AppRoutes() {
+  const element = useRoutes(routes);
+  return element;
+}
 
 function App() {
   return (
-    <Router>
-      <Layout>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/books" element={<Books />} />
-          <Route path="/members" element={<Members />} />
-          <Route path="/circulation" element={<Circulation />} />
-        </Routes>
-      </Layout>
-    </Router>
+    <ErrorBoundary>
+      <ToastProvider>
+        <Router>
+          <Layout>
+            <AppRoutes />
+          </Layout>
+        </Router>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -1,12 +1,8 @@
 import { create } from 'zustand';
 import { TransactionStatus as UITransactionStatus, type Transaction } from '../types';
-import { CirculationServiceClient } from '../stubs/circulation.client';
-import { transport } from '../api/grpc-client';
-import { Empty } from '../stubs/google/protobuf/empty';
+import { circulationService } from '../services/circulationService';
 import { TransactionStatus as GrpcTransactionStatus } from '../stubs/common';
 import { useBookStore } from './useBookStore';
-
-const circulationClient = new CirculationServiceClient(transport);
 
 interface CirculationStore {
     transactions: Transaction[];
@@ -27,20 +23,11 @@ export const useCirculationStore = create<CirculationStore>((set, get) => ({
     issueBook: async (bookId, memberId, days = 14) => {
         set({ isLoading: true, error: null });
         try {
-            const { response } = await circulationClient.issueBook({
+            const newTx = await circulationService.issueBook({
                 bookId,
                 memberId,
                 days,
             });
-
-            const newTx: Transaction = {
-                id: response.id,
-                bookId: response.bookId,
-                memberId: response.memberId,
-                issueDate: response.issueDate ? new Date(Number(response.issueDate.seconds) * 1000) : new Date(),
-                dueDate: response.dueDate ? new Date(Number(response.dueDate.seconds) * 1000) : new Date(),
-                status: UITransactionStatus.Issued,
-            };
 
             set((state) => ({
                 transactions: [...state.transactions, newTx],
@@ -59,20 +46,13 @@ export const useCirculationStore = create<CirculationStore>((set, get) => ({
     returnBook: async (transactionId) => {
         set({ isLoading: true, error: null });
         try {
-            const { response } = await circulationClient.returnBook({
+            const updatedTx = await circulationService.returnBook({
                 transactionId,
             });
 
             set((state) => ({
                 transactions: state.transactions.map((t) =>
-                    t.id === transactionId
-                        ? {
-                            ...t,
-                            returnDate: response.returnDate ? new Date(Number(response.returnDate.seconds) * 1000) : new Date(),
-                            status: UITransactionStatus.Returned,
-                            fine: response.fine,
-                        }
-                        : t
+                    t.id === transactionId ? updatedTx : t
                 ),
                 isLoading: false
             }));
@@ -87,10 +67,8 @@ export const useCirculationStore = create<CirculationStore>((set, get) => ({
     fetchActiveTransactions: async () => {
         set({ isLoading: true, error: null });
         try {
-            // Using the newly added RPC method
-            const { response } = await circulationClient.listActiveTransactions({});
-            const mapped = (response.transactions || []).map(mapGrpcTxToUI);
-            set({ transactions: mapped, isLoading: false });
+            const transactions = await circulationService.listActiveTransactions();
+            set({ transactions: transactions || [], isLoading: false });
         } catch (err: any) {
             console.error('Circulation fetch error:', err);
             const apiBase = import.meta.env.VITE_GRPC_API_URL || "relative (proxy)";
@@ -101,9 +79,8 @@ export const useCirculationStore = create<CirculationStore>((set, get) => ({
     fetchMemberHistory: async (memberId) => {
         set({ isLoading: true, error: null });
         try {
-            const { response } = await circulationClient.getMemberHistory({ id: memberId });
-            const mapped = response.transactions.map(mapGrpcTxToUI);
-            set({ transactions: mapped, isLoading: false });
+            const transactions = await circulationService.getMemberHistory({ id: memberId });
+            set({ transactions: transactions || [], isLoading: false });
         } catch (err: any) {
             set({ error: err.message || 'Failed to fetch member history', isLoading: false });
         }
@@ -118,22 +95,3 @@ export const useCirculationStore = create<CirculationStore>((set, get) => ({
         );
     },
 }));
-
-function mapGrpcTxToUI(tx: any): Transaction {
-    const statusMap: Record<number, UITransactionStatus> = {
-        [GrpcTransactionStatus.ISSUED]: UITransactionStatus.Issued,
-        [GrpcTransactionStatus.RETURNED]: UITransactionStatus.Returned,
-        [GrpcTransactionStatus.OVERDUE]: UITransactionStatus.Overdue,
-    };
-
-    return {
-        id: tx.id,
-        bookId: tx.bookId,
-        memberId: tx.memberId,
-        issueDate: tx.issueDate ? new Date(Number(tx.issueDate.seconds) * 1000) : new Date(),
-        dueDate: tx.dueDate ? new Date(Number(tx.dueDate.seconds) * 1000) : new Date(),
-        returnDate: tx.returnDate ? new Date(Number(tx.returnDate.seconds) * 1000) : undefined,
-        status: statusMap[tx.status] || UITransactionStatus.Issued,
-        fine: tx.fine,
-    };
-}

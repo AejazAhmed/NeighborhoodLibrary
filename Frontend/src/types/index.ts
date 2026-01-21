@@ -13,6 +13,13 @@ export interface Book {
     authorId?: string;
 }
 
+export interface Author {
+    id: string;
+    name: string;
+    biography: string;
+    nationality: string;
+}
+
 // Member related types
 export interface Member {
     id: string;

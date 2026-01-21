@@ -2,11 +2,13 @@ import React from 'react';
 import { Bell, User } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
+import { AppRoutes } from '../../routes/AppRoutes';
+
 const routeTitles: Record<string, string> = {
-    '/': 'Dashboard',
-    '/books': 'Books Management',
-    '/members': 'Members Management',
-    '/circulation': 'Circulation Management',
+    [AppRoutes.HOME]: 'Dashboard',
+    [AppRoutes.BOOKS]: 'Books Management',
+    [AppRoutes.MEMBERS]: 'Members Management',
+    [AppRoutes.CIRCULATION]: 'Circulation Management',
 };
 
 export const Header: React.FC = () => {

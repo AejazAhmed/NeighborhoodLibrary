@@ -4,27 +4,29 @@ import {
     ArrowRightLeft,
     CheckCircle2,
     AlertCircle,
-    Search,
     Calendar,
-    User,
-    Book as BookIcon,
     ChevronRight
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { useBookStore } from '../store/useBookStore';
 import { useMemberStore } from '../store/useMemberStore';
+import { useToast } from '../components/common/Toast';
 import { useCirculationStore } from '../store/useCirculationStore';
 import { TransactionStatus } from '../types';
 import { format, isPast } from 'date-fns';
+
+import { IssueBookForm } from '../components/circulation/IssueBookForm';
+
+import { DataGrid } from '../components/common/DataGrid';
 
 const Circulation: React.FC = () => {
     const { books, fetchBooks } = useBookStore();
     const { members, fetchMembers } = useMemberStore();
     const { transactions, issueBook, returnBook, getActiveTransactions, fetchActiveTransactions, isLoading, error } = useCirculationStore();
+    const { showToast } = useToast();
 
     useEffect(() => {
         fetchBooks();
@@ -33,29 +35,18 @@ const Circulation: React.FC = () => {
     }, [fetchBooks, fetchMembers, fetchActiveTransactions]);
 
     const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
-    const [issueData, setIssueData] = useState({
-        memberId: '',
-        bookId: '',
-        days: 14
-    });
 
     const activeTransactions = getActiveTransactions();
-
     const [returningTransactionId, setReturningTransactionId] = useState<string | null>(null);
 
-    const handleIssue = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!issueData.memberId || !issueData.bookId) {
-            alert('Please select both a member and a book.');
-            return;
-        }
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 5;
 
-        const success = await issueBook(issueData.bookId, issueData.memberId, issueData.days);
-        if (success) {
-            setIsIssueModalOpen(false);
-            setIssueData({ memberId: '', bookId: '', days: 14 });
-        }
-    };
+    // Paginated Data
+    const totalPages = Math.ceil(activeTransactions.length / pageSize);
+    const currentData = activeTransactions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
 
     const confirmReturn = async () => {
         if (returningTransactionId) {
@@ -104,59 +95,64 @@ const Circulation: React.FC = () => {
                         </div>
                     </div>
 
+
+
                     <div className="space-y-4">
-                        {activeTransactions.map((t) => {
-                            const book = books.find(b => b.id === t.bookId);
-                            const member = members.find(m => m.id === t.memberId);
-                            const overdue = isPast(new Date(t.dueDate)) && t.status !== TransactionStatus.Returned;
+                        <DataGrid
+                            data={currentData}
+                            isLoading={isLoading}
+                            keyExtractor={(t) => t.id}
+                            emptyMessage="No active book loans at the moment"
+                            gridClassName="space-y-4"
+                            loadingSkeletons={3}
+                            pagination={{
+                                page: currentPage,
+                                totalPages: totalPages,
+                                onPageChange: setCurrentPage
+                            }}
+                            renderItem={(t) => {
+                                const book = books.find(b => b.id === t.bookId);
+                                const member = members.find(m => m.id === t.memberId);
+                                const overdue = isPast(new Date(t.dueDate)) && t.status !== TransactionStatus.Returned;
 
-                            return (
-                                <div key={t.id} className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/50 flex flex-col md:flex-row items-center gap-6 group hover:border-slate-600 transition-all">
-                                    <div className={`p-3 rounded-lg ${overdue ? 'bg-red-500/10' : 'bg-blue-500/10'}`}>
-                                        <RefreshCw className={`w-6 h-6 ${overdue ? 'text-red-500' : 'text-blue-500'}`} />
-                                    </div>
+                                return (
+                                    <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/50 flex flex-col md:flex-row items-center gap-6 group hover:border-slate-600 transition-all">
+                                        <div className={`p-3 rounded-lg ${overdue ? 'bg-red-500/10' : 'bg-blue-500/10'}`}>
+                                            <RefreshCw className={`w-6 h-6 ${overdue ? 'text-red-500' : 'text-blue-500'}`} />
+                                        </div>
 
-                                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
-                                        <div>
-                                            <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Book info</p>
-                                            <h4 className="text-white font-medium mt-1 truncate">{book?.title}</h4>
-                                            <p className="text-slate-400 text-sm truncate">{book?.isbn}</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Issued To</p>
-                                            <h4 className="text-white font-medium mt-1 truncate">{member?.name}</h4>
-                                            <p className="text-slate-400 text-sm truncate">{member?.email}</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Due Date</p>
-                                            <div className="flex items-center gap-2 mt-1">
-                                                <Calendar className={`w-4 h-4 ${overdue ? 'text-red-400' : 'text-slate-400'}`} />
-                                                <span className={overdue ? 'text-red-400 font-bold' : 'text-slate-300'}>
-                                                    {format(new Date(t.dueDate), 'MMM dd, yyyy')}
-                                                </span>
+                                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
+                                            <div>
+                                                <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Book info</p>
+                                                <h4 className="text-white font-medium mt-1 truncate">{book?.title}</h4>
+                                                <p className="text-slate-400 text-sm truncate">{book?.isbn}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Issued To</p>
+                                                <h4 className="text-white font-medium mt-1 truncate">{member?.name}</h4>
+                                                <p className="text-slate-400 text-sm truncate">{member?.email}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Due Date</p>
+                                                <div className="flex items-center gap-2 mt-1">
+                                                    <Calendar className={`w-4 h-4 ${overdue ? 'text-red-400' : 'text-slate-400'}`} />
+                                                    <span className={overdue ? 'text-red-400 font-bold' : 'text-slate-300'}>
+                                                        {format(new Date(t.dueDate), 'MMM dd, yyyy')}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
 
-                                    <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto">
-                                        <Button variant="secondary" size="sm" className="flex-1 !bg-slate-700/50 hover:!bg-green-600" onClick={() => setReturningTransactionId(t.id)}>
-                                            <CheckCircle2 className="w-4 h-4 mr-2" />
-                                            Return
-                                        </Button>
+                                        <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto">
+                                            <Button variant="secondary" size="sm" className="flex-1 !bg-slate-700/50 hover:!bg-green-600" onClick={() => setReturningTransactionId(t.id)}>
+                                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                                Return
+                                            </Button>
+                                        </div>
                                     </div>
-                                </div>
-                            );
-                        })}
-
-                        {activeTransactions.length === 0 && (
-                            <div className="py-20 text-center border-2 border-dashed border-slate-700/50 rounded-2xl">
-                                <ArrowRightLeft className="w-12 h-12 text-slate-700 mx-auto mb-4" />
-                                <p className="text-slate-500 font-medium">No active book loans at the moment</p>
-                                <Button variant="ghost" className="mt-4" onClick={() => setIsIssueModalOpen(true)}>
-                                    Issue a book now
-                                </Button>
-                            </div>
-                        )}
+                                );
+                            }}
+                        />
                     </div>
                 </Card>
 
@@ -214,62 +210,7 @@ const Circulation: React.FC = () => {
                 title="Issue Book to Member"
                 size="lg"
             >
-                <form onSubmit={handleIssue} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                            <User className="w-4 h-4 text-primary-400" />
-                            Select Member
-                        </label>
-                        <select
-                            className="input-field w-full"
-                            value={issueData.memberId}
-                            onChange={e => setIssueData({ ...issueData, memberId: e.target.value })}
-                            required
-                        >
-                            <option value="">Choose a member...</option>
-                            {members.map(m => (
-                                <option key={m.id} value={m.id}>{m.name} ({m.email})</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                            <BookIcon className="w-4 h-4 text-primary-400" />
-                            Select Book
-                        </label>
-                        <select
-                            className="input-field w-full"
-                            value={issueData.bookId}
-                            onChange={e => setIssueData({ ...issueData, bookId: e.target.value })}
-                            required
-                        >
-                            <option value="">Choose a book...</option>
-                            {books.filter(b => b.available > 0).map(b => (
-                                <option key={b.id} value={b.id}>{b.title} ({b.available} available)</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <Input
-                        label="Loan Period (Days)"
-                        type="number"
-                        value={issueData.days}
-                        onChange={e => setIssueData({ ...issueData, days: parseInt(e.target.value) })}
-                        required
-                        min={1}
-                        max={60}
-                    />
-
-                    <div className="pt-4 flex gap-3">
-                        <Button type="submit" className="flex-1 !bg-purple-600 hover:bg-purple-700">
-                            Confirm Loan Initiation
-                        </Button>
-                        <Button variant="secondary" type="button" onClick={() => setIsIssueModalOpen(false)}>
-                            Cancel
-                        </Button>
-                    </div>
-                </form>
+                <IssueBookForm onClose={() => setIsIssueModalOpen(false)} />
             </Modal>
 
             {/* Return Confirmation Modal */}
@@ -288,12 +229,13 @@ const Circulation: React.FC = () => {
                         </span>
                     </p>
                     <div className="flex justify-end gap-3">
-                        <Button variant="secondary" onClick={() => setReturningTransactionId(null)}>
+                        <Button variant="secondary" onClick={() => setReturningTransactionId(null)} disabled={isLoading}>
                             Cancel
                         </Button>
                         <Button
                             className="bg-green-600 hover:bg-green-700 text-white"
                             onClick={confirmReturn}
+                            isLoading={isLoading}
                         >
                             Confirm Return
                         </Button>
